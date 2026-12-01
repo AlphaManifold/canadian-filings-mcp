@@ -1,0 +1,4 @@
+runtime: "remote"
+remote:
+  url: "https://mcp.alphamanifold.ca/mcp"
+  transport: "http"
