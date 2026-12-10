@@ -23,10 +23,12 @@ Read-only **Streamable HTTP** Model Context Protocol (MCP) server for Canadian p
 3. Pass it as an HTTP header on every request:
    `Authorization: Bearer am_live_<your_key>`
 
-| Plan | Monthly Price (CAD) | Rolling 30-Day UTC Tool Calls | Rate Limits |
+| Plan | Price (CAD) | Rolling 30-Day UTC Tool Calls | Rate Limits |
 | :--- | :--- | :--- | :--- |
-| **Free** | `$0` | `50` MCP tool calls / 30 days | `120 req/min` (burst `30`), max `10` concurrent |
-| **Pro** | `$80/mo` (`$70/mo` annual) | `1,000` MCP tool calls / 30 days (+ optional overage credits at `2` credits/call) | `120 req/min` (burst `30`), max `10` concurrent |
+| **Free** | `$0` | `50` MCP tool calls / 30 days | `20 req/min` (burst `5`), max `2` concurrent |
+| **Starter** | `$29/mo` (`$288/yr` annual) | `250` MCP tool calls / 30 days (+ optional extra credits at `2` credits/call) | `60 req/min` (burst `15`), max `3` concurrent |
+| **Pro** | `$99/mo` (`$984/yr` annual) | `2,000` MCP tool calls / 30 days (+ optional extra credits at `2` credits/call) | `180 req/min` (burst `40`), max `10` concurrent |
+| **Max** | `$299/mo` (`$2,988/yr` annual) | `15,000` MCP tool calls / 30 days (+ `+20%` bonus credits on packs) | `480 req/min` (burst `100`), max `25` concurrent |
 
 - Only `tools/call` consumes your 30-day tool call quota. Protocol handshake and discovery calls (`initialize`, `ping`, `tools/list`, `resources/list`, `resources/read`) do not consume tool call quota.
 - Transport is stateless `POST /mcp` (`256 KiB` max request, `64 KiB` UTF-8 max response; JSON-RPC batch arrays and `GET`/`DELETE` SSE streams are not used).
@@ -197,9 +199,9 @@ curl -s -X POST "https://mcp.alphamanifold.ca/mcp" \
 
 ---
 
-## Available Tools (7 Read-Only Tools)
+## Available Tools (9 Read-Only Tools)
 
-All 7 tools accept an optional `asOfDate` parameter (`YYYY-MM-DD` inclusive through `23:59:59.999Z` UTC, or ISO-8601 UTC exclusive timestamp).
+All 9 tools accept an optional `asOfDate` parameter (`YYYY-MM-DD` inclusive through `23:59:59.999Z` UTC, or ISO-8601 UTC exclusive timestamp). Tools 1–7 are available on all plans; tools 8–9 require a Corporate workspace with full-document delivery enabled (`15` credits per uncached filing).
 
 1. **`resolve_company`**: Resolve an active or delisted Canadian corporate issuer by ticker (`RY`, `GIB.A`), alias, English/French name, or `companyId`.
    - Parameters: `query` (required), `exchange?` (`TSX` | `TSXV` | `CSE` | `NEO`), `limit?` (`1..10`, default `5`), `asOfDate?`.
@@ -215,12 +217,18 @@ All 7 tools accept an optional `asOfDate` parameter (`YYYY-MM-DD` inclusive thro
    - Parameters: `annotationId?`, `groupId?`, `companyId?`, `ticker?`, `exchange?`, `concept?`, `excludeFlagged?`, `maxPeriods?` (`1..20`, default `8`), `maxRowsPerTable?` (`1..250`, default `100`), `asOfDate?`.
 7. **`read_filing_text`**: Stream cleaned narrative prose and table footnotes by `sectionRef`, `sectionRefs` (`1..5` sections), `page`, or `pageStart`..`pageEnd` (max `5` pages and `<= 24 KB` UTF-8 per call).
    - Parameters: `documentId` (required), `sectionRef?`, `sectionRefs?`, `page?`, `pageStart?`, `pageEnd?`, `includeInlineTables?` (default `true`), `asOfDate?`.
+8. **`get_filing_full_text`** *(Corporate full-document entitlement)*: Stream full extracted filing text in Markdown or plain text, optionally interleaving structured tables (`verified_preferred` | `raw_only` | `none`) or paging (`pageStart`..`pageEnd`, `maxBytes` up to `2 MiB`).
+   - Parameters: `documentId` (required), `format?` (`markdown` | `plain`), `tableMode?` (`verified_preferred` | `raw_only` | `none`), `excludeFlagged?`, `pageStart?`, `pageEnd?`, `maxBytes?` (`65536..2097152`), `asOfDate?`.
+9. **`get_filing_pdf`** *(Corporate full-document entitlement)*: Stream original filing PDF bytes Base64-encoded with `byteOffset` and `maxBytes` (up to `20 MiB`) support inside `POST /mcp`.
+   - Parameters: `documentId` (required), `byteOffset?` (`>= 0`), `maxBytes?` (`65536..20971520`), `asOfDate?`.
 
-## MCP Documentation Resources (`resources/read`)
+## MCP Documentation Resources & Templates (`resources/read`)
 
 - `alphamanifold://docs/table-standard`: Canonical 2D `cells` grid, `rowSpan`/`colSpan`, structural flags, and `(^n)`/`(_n)` script escapes.
 - `alphamanifold://docs/filing-taxonomy`: All 12 `FilingGroup` categories, 37 `filingType` codes, Canadian exchanges, and boilerplate filters.
 - `alphamanifold://docs/verification-states`: Closed 5-state `VerificationStatus` enum (`VERIFIED`, `LIKELY_CORRECT`, `CORRECTED`, `PENDING_AUTOMATED_CHECK`, `FLAGGED`), `excludeFlagged`, and `isPartialDocument`.
+- `alphamanifold://filings/{documentId}/text` *(Corporate full-document entitlement)*: Full extracted filing text resource template (`text/markdown`).
+- `alphamanifold://filings/{documentId}/pdf` *(Corporate full-document entitlement)*: Original filing PDF resource template (`application/pdf`, Base64).
 
 ---
 
